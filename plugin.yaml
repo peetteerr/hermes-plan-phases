@@ -1,0 +1,71 @@
+name: plan-phases
+version: "0.2.5"
+description: "Two-phase plan execution on top of the community plan-mode plugin: optional AGY-style auto_plan entry, async streaming cross-provider expert planning and fail-closed final review with inline transcript speaker/handoff cards, plan feedback gate, forced handback, due review, and same-provider split."
+author: Local Hermes
+kind: standalone
+capabilities:
+  - conversation.cards
+  - llm.provider_override
+  - llm.model_override
+provides_tools:
+  - plan_handback
+  - plan_resume
+provides_hooks:
+  - pre_llm_call
+  - pre_tool_call
+  - post_tool_call
+  - pre_api_request
+provides_middleware:
+  - llm_request
+config_schema:
+  review_interval_minutes:
+    type: int
+    default: 15
+    label: Review interval (minutes)
+    description: "How long an execution turn may run before a review comes due. 0 disables the timed review; the user-interjection trigger stays on."
+  planning_refusals:
+    type: list
+    default: []
+    label: Planning refusals
+    description: "Exact tool names to refuse during a planning turn. Empty uses the built-in set (write_file, patch, terminal, execute_code, code_execution, delegate_task, browser)."
+  dual_model:
+    type: bool
+    default: false
+    label: Two models
+    description: "Run the planning turn and the execution turn on different models of the SAME provider. Off by default: it is a wire-level switch, so Hermes' own model, context window and billing stay on the session's model."
+  planning_model:
+    type: str
+    default: ""
+    label: Planning model
+    description: "Model for planning turns. Must belong to the session's current provider."
+  execution_model:
+    type: str
+    default: ""
+    label: Execution model
+    description: "Model for execution turns. Must belong to the session's current provider."
+  dual_model_provider:
+    type: str
+    default: ""
+    label: Serving provider (explicit)
+    description: "Name of the provider whose model list is used to validate the split. Only needed when a gateway or proxy in front of the provider rewrites the live base_url, so neither the provider label nor the endpoint can be matched. Leave empty for the normal case."
+  auto_plan:
+    type: bool
+    default: false
+    label: Auto plan on new user turns
+    description: "Automatically start every new user turn in planning phase on the planning model when dual_model is enabled and the session model matches the configured split (AGY-style, no /plan needed)."
+  auto_plan_refusals:
+    type: list
+    default: []
+    label: Auto-plan planning refusals
+    description: "Exact tool names refused during an auto_plan planning turn. Empty uses the lightweight default (write_file, patch) so read-only inspection and terminal diagnostics work seamlessly."
+
+  final_review:
+    type: bool
+    default: true
+    label: Final review of finished products
+    description: "强制环节（legacy 兼容字段）：交付成品必须经配对规划模型终审后才能交给用户，UI 上不可关闭。"
+  plan_feedback:
+    type: bool
+    default: true
+    label: Plan feedback before execution
+    description: "计划反馈环节：跨供应商专家产出蓝图后，工蜂先把蓝图与自己的需求理解反馈给用户并停回合等待回复；用户回「继续」才开工，提修改意见则专家修订蓝图后再反馈。关闭则专家蓝图直接交工蜂执行。"
